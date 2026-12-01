@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:adm_rider/modules/notifications/services/fcm_service.dart';
 import 'package:adm_rider/modules/notifications/services/notification_navigation_handler.dart';
 import 'package:flutter/foundation.dart';
@@ -21,7 +22,7 @@ class LocalNotificationService {
 
   Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      '@drawable/ic_stat_fluup',
     );
 
     const iosSettings = DarwinInitializationSettings(
@@ -67,6 +68,9 @@ class LocalNotificationService {
       'fluup_notifications',
       'Fluup Notifications',
       channelDescription: 'Notifications from Fluup',
+      icon: '@drawable/ic_stat_fluup',
+      color: Color(0xFFE52535),
+      largeIcon: DrawableResourceAndroidBitmap('@mipmap/launcher_icon'),
       importance: Importance.high,
       priority: Priority.high,
       playSound: true,
