@@ -126,108 +126,113 @@ class AppToast {
         return Builder(
           builder: (context) {
             final config = _getConfig(type, context);
+            final screenWidth = MediaQuery.sizeOf(context).width;
             return SafeArea(
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: config.backgroundColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: config.borderColor),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // --------------------------------------------
-                    // ICON
-                    // --------------------------------------------
-                    icon ??
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: config.iconColor.withOpacity(0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            config.icon,
-                            color: config.iconColor,
-                            size: 21,
-                          ),
-                        ),
-
-                    const SizedBox(width: 12),
-
-                    // --------------------------------------------
-                    // CONTENT
-                    // --------------------------------------------
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: config.textColor,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Container(
+                  width: screenWidth - 32,
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: config.backgroundColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: config.borderColor),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // --------------------------------------------
+                      // ICON
+                      // --------------------------------------------
+                      icon ??
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: config.iconColor.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              config.icon,
+                              color: config.iconColor,
+                              size: 21,
                             ),
                           ),
 
-                          if (message != null && message.trim().isNotEmpty) ...[
-                            const SizedBox(height: 4),
+                      const SizedBox(width: 12),
 
+                      // --------------------------------------------
+                      // CONTENT
+                      // --------------------------------------------
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              message,
-                              maxLines: 4,
+                              title,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: config.textColor.withOpacity(0.75),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w400,
-                                height: 1.4,
+                                color: config.textColor,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
+
+                            if (message != null &&
+                                message.trim().isNotEmpty) ...[
+                              const SizedBox(height: 4),
+
+                              Text(
+                                message,
+                                maxLines: 4,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: config.textColor.withValues(alpha: 0.75),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(width: 8),
-
-                    // --------------------------------------------
-                    // CLOSE BUTTON
-                    // --------------------------------------------
-                    InkWell(
-                      onTap: cancelFunc,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: config.textColor.withOpacity(0.6),
                         ),
                       ),
-                    ),
-                  ],
+
+                      const SizedBox(width: 8),
+
+                      // --------------------------------------------
+                      // CLOSE BUTTON
+                      // --------------------------------------------
+                      InkWell(
+                        onTap: cancelFunc,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: config.textColor.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );

@@ -15,6 +15,9 @@ class ApiEndpoints {
 
   // ==================== ORDER FULFILLMENT ====================
   static const String activeOrderFulfillment = '/order-fulfillment/active';
+  static const String riderDeliveries = '/order-fulfillment/deliveries';
+  static String riderDeliveryDetail(int orderId) =>
+      '/order-fulfillment/deliveries/$orderId';
   static String orderNavigation(int orderId) => '/order-fulfillment/$orderId/navigation';
   static const String telemetryLocation = '/order-fulfillment/location';
   static const String riderAvailabilityStatus = '/order-fulfillment/status';
@@ -34,6 +37,11 @@ class ApiEndpoints {
   static const String walletWithdrawals = '/wallet/withdrawals';
   static const String walletPayoutAccount = '/wallet/payout-account';
   static const String walletSettlementHolds = '/wallet/settlement-holds';
+
+  // ==================== RIDER STATEMENTS ====================
+  static const String riderStatements = '/statements';
+  static const String generateRiderStatement = '/statements/generate';
+  static String riderStatementDownload(int id) => '/statements/$id/download';
 
   // ==================== NOTIFICATIONS ====================
   static const String notifications = '/notifications';

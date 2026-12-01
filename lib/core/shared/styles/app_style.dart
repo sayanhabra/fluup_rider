@@ -30,6 +30,27 @@ class AppStyle {
       BorderRadius.circular(radiusCircular);
 
   // ============================================================
+  // BUTTON & INPUT FIELD STYLES (Matching adm_seller)
+  // ============================================================
+
+  static const double buttonHeight = 48;
+  static const double buttonRadius = 12;
+
+  static BorderRadius get buttonBorderRadius =>
+      BorderRadius.circular(buttonRadius);
+
+  static const double inputHeight = 48;
+  static const double inputRadius = 10;
+
+  static BorderRadius get inputBorderRadius =>
+      BorderRadius.circular(inputRadius);
+
+  static const EdgeInsets inputContentPadding = EdgeInsets.symmetric(
+    horizontal: 14,
+    vertical: 12,
+  );
+
+  // ============================================================
   // SPACING
   // ============================================================
 

@@ -535,6 +535,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
   }
 
+  Color _inputBorderColor(BuildContext context) {
+    return Theme.of(context).extension<CustomColors>()?.border ??
+        (context.isDarkMode
+            ? ColorName.borderDark
+            : ColorName.borderLightGray);
+  }
+
   InputDecoration _premiumInputDecoration({
     required String hint,
     IconData? icon,
@@ -544,25 +551,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final fillColor = isDark ? Colors.grey.shade900 : const Color(0xFFF5F6F5);
 
     return InputDecoration(
+      isDense: true,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.grey.shade400),
+      prefixIcon: icon != null
+          ? Icon(icon, size: 20, color: Colors.grey.shade400)
+          : null,
+      prefixIconConstraints: icon != null
+          ? const BoxConstraints(minWidth: 42, minHeight: AppStyle.inputHeight)
+          : null,
       prefixText: prefixText,
       prefixStyle: AppStyle.titleMedium.copyWith(color: Colors.black87),
       hintStyle: AppStyle.bodyMedium.copyWith(color: Colors.grey.shade400),
       filled: true,
       fillColor: fillColor,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      contentPadding: AppStyle.inputContentPadding,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+        borderRadius: AppStyle.inputBorderRadius,
+        borderSide: BorderSide(color: _inputBorderColor(context), width: 1.2),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+        borderRadius: AppStyle.inputBorderRadius,
+        borderSide: BorderSide(color: _inputBorderColor(context), width: 1.2),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Brand.red, width: 1.5),
+        borderRadius: AppStyle.inputBorderRadius,
+        borderSide: const BorderSide(color: Brand.red, width: 1.8),
       ),
     );
   }
@@ -597,51 +610,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           child: Row(
             children: [
               Container(
-                height: 56,
-                width: 65,
+                height: AppStyle.inputHeight,
+                width: AppStyle.inputHeight,
                 decoration: BoxDecoration(
                   color: context.isDarkMode
                       ? Colors.grey.shade900
                       : const Color(0xFFF5F6F5),
-                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _inputBorderColor(context),
+                    width: 1.2,
+                  ),
+                  borderRadius: AppStyle.inputBorderRadius,
                 ),
                 alignment: Alignment.center,
-                child: const Text(
+                child: Text(
                   '+91',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                  style: AppStyle.bodyMedium.copyWith(
+                    color: context.isDarkMode ? Colors.white : Colors.black87,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppStyle.spaceSmall),
               Expanded(
                 child: _GlowField(
                   focusNode: _mobileFocus,
-                  radius: 12,
-                  child: TextField(
-                    controller: _mobileController,
-                    focusNode: _mobileFocus,
-                    keyboardType: TextInputType.phone,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _checkPhone(),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(10),
-                    ],
-                    onChanged: (_) {
-                      _clearError();
-                      setState(() {});
-                    },
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: context.isDarkMode ? Colors.white : Colors.black87,
-                    ),
-                    decoration: _premiumInputDecoration(
-                      hint: 'Enter mobile number',
-                      icon: Icons.phone_outlined,
+                  radius: AppStyle.inputRadius,
+                  child: SizedBox(
+                    height: AppStyle.inputHeight,
+                    child: TextField(
+                      controller: _mobileController,
+                      focusNode: _mobileFocus,
+                      cursorColor: Brand.red,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _checkPhone(),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      onChanged: (_) {
+                        _clearError();
+                        setState(() {});
+                      },
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: context.isDarkMode
+                            ? Colors.white
+                            : Colors.black87,
+                      ),
+                      decoration: _premiumInputDecoration(
+                        hint: 'Enter mobile number',
+                        icon: Icons.phone_outlined,
+                      ),
                     ),
                   ),
                 ),
@@ -705,25 +726,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           index: 2,
           child: _GlowField(
             focusNode: _nameFocus,
-            radius: 16,
-            child: TextField(
-              controller: _nameController,
-              focusNode: _nameFocus,
-              keyboardType: TextInputType.name,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) {
-                _clearError();
-                setState(() {});
-              },
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: context.isDarkMode ? Colors.white : Colors.black87,
-              ),
-              decoration: _premiumInputDecoration(
-                hint: 'Enter your full name',
-                icon: Icons.person_outline_rounded,
+            radius: AppStyle.inputRadius,
+            child: SizedBox(
+              height: AppStyle.inputHeight,
+              child: TextField(
+                controller: _nameController,
+                focusNode: _nameFocus,
+                cursorColor: Brand.red,
+                keyboardType: TextInputType.name,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) {
+                  _clearError();
+                  setState(() {});
+                },
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: context.isDarkMode ? Colors.white : Colors.black87,
+                ),
+                decoration: _premiumInputDecoration(
+                  hint: 'Enter your full name',
+                  icon: Icons.person_outline_rounded,
+                ),
               ),
             ),
           ),
@@ -790,14 +815,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
         ),
         const SizedBox(height: 32),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(
-            6,
-            (index) => _Stagger(
-              index: 2,
-              extraDelayMs: index * 50,
-              child: _buildOtpField(index),
+        Center(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            children: List.generate(
+              6,
+              (index) => _Stagger(
+                index: 2,
+                extraDelayMs: index * 50,
+                child: _buildOtpField(index),
+              ),
             ),
           ),
         ),
@@ -862,10 +890,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           curve: Curves.easeOutBack,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            width: 48,
-            height: 56,
+            width: 40,
+            height: 50,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppStyle.inputBorderRadius,
               boxShadow: focused
                   ? [
                       BoxShadow(
@@ -879,10 +907,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             child: TextField(
               controller: controller,
               focusNode: focusNode,
+              cursorColor: Brand.red,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
               style: AppStyle.heading4.copyWith(
                 color: Theme.of(context).textTheme.displayLarge?.color,
+                height: 1.0,
               ),
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -901,27 +931,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               },
               decoration: InputDecoration(
                 counterText: '',
-                contentPadding: EdgeInsets.zero,
+                isDense: false,
+                contentPadding: const EdgeInsets.symmetric(vertical: 20),
                 filled: true,
                 fillColor: filled
                     ? Brand.red.withValues(alpha: isDark ? 0.18 : 0.08)
                     : (isDark ? Colors.grey.shade900 : const Color(0xFFF5F6F5)),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+                  borderRadius: AppStyle.inputBorderRadius,
+                  borderSide: BorderSide(
+                    color: _inputBorderColor(context),
+                    width: 1.5,
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppStyle.inputBorderRadius,
                   borderSide: filled
                       ? BorderSide(
                           color: Brand.red.withValues(alpha: 0.4),
-                          width: 1,
+                          width: 1.5,
                         )
-                      : BorderSide.none,
+                      : BorderSide(
+                          color: _inputBorderColor(context),
+                          width: 1.5,
+                        ),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Brand.red, width: 2),
+                  borderRadius: AppStyle.inputBorderRadius,
+                  borderSide: const BorderSide(color: Brand.red, width: 2.2),
                 ),
               ),
             ),
@@ -1114,12 +1151,12 @@ class _PremiumButtonState extends State<_PremiumButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         width: double.infinity,
-        height: 56,
+        height: AppStyle.buttonHeight,
         decoration: BoxDecoration(
           gradient: enabled
               ? Brand.headerGradientLight
               : const LinearGradient(colors: [Colors.grey, Colors.grey]),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppStyle.buttonBorderRadius,
           boxShadow: enabled
               ? [
                   BoxShadow(
@@ -1133,7 +1170,7 @@ class _PremiumButtonState extends State<_PremiumButton> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: AppStyle.buttonBorderRadius,
             onHighlightChanged: (v) => setState(() => _pressed = v),
             onTap: enabled
                 ? () {
@@ -1142,33 +1179,14 @@ class _PremiumButtonState extends State<_PremiumButton> {
                   }
                 : null,
             child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOutCubic,
-                    child: enabled
-                        ? const Padding(
-                            padding: EdgeInsets.only(left: 8),
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
+              child: Text(
+                widget.text,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.3,
+                ),
               ),
             ),
           ),

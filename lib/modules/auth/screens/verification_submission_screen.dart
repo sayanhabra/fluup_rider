@@ -174,7 +174,8 @@ class _VerificationSubmissionScreenState
           SecondaryButton(
             text: 'Submit for Review',
             horizontalMargin: 0,
-            height: 56,
+            height: AppStyle.buttonHeight,
+            radius: AppStyle.buttonRadius,
             state: _canSubmit ? ButtonState.enabled : ButtonState.disabled,
             onPressed: _submit,
           ),

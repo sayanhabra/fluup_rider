@@ -7,10 +7,13 @@ import 'package:adm_rider/modules/auth/models/user_model.dart';
 import 'package:adm_rider/modules/auth/models/verify_otp_request.dart';
 import 'package:adm_rider/modules/auth/models/verify_otp_response.dart';
 import 'package:adm_rider/core/shared/helpers/client_security_helper.dart';
+import 'package:adm_rider/modules/fulfillment/models/trip_model.dart';
 import 'package:adm_rider/modules/notifications/models/notification_models.dart';
+import 'package:adm_rider/modules/profile/models/rider_statement_model.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'api_client.dart';
 import 'api_endpoints.dart';
@@ -253,6 +256,52 @@ class ApiService {
           '${ApiEndpoints.baseUrlRider}${ApiEndpoints.activeOrderFulfillment}',
       fromJson: (json) => BaseResponseModel.fromJson(json),
       errorMessage: 'Failed to retrieve active order fulfillment state',
+    );
+  }
+
+  /// GET /rider/order-fulfillment/deliveries
+  /// Retrieves paginated past delivery history (delivered, failed, returned)
+  /// with optional status filter, date filters, search, and sorting.
+  Future<RiderDeliveriesResponse> getRiderDeliveries({
+    int page = 1,
+    int limit = 15,
+    String? search,
+    String? orderStatus,
+    String sortBy = 'deliveredAt',
+    String sortOrder = 'DESC',
+    String? fromDate,
+    String? toDate,
+  }) async {
+    return _handler.get(
+      endpoint: '${ApiEndpoints.baseUrlRider}${ApiEndpoints.riderDeliveries}',
+      queryParameters: {
+        'page': page,
+        'limit': limit,
+        'sortBy': sortBy,
+        'sortOrder': sortOrder,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        if (orderStatus != null && orderStatus.isNotEmpty)
+          'filters[orderStatus]': orderStatus,
+        if (fromDate != null && fromDate.isNotEmpty)
+          'filters[riderDeliveryFromDate]': fromDate,
+        if (toDate != null && toDate.isNotEmpty)
+          'filters[riderDeliveryToDate]': toDate,
+      },
+      fromJson: (json) => RiderDeliveriesResponse.fromJson(json),
+      errorMessage: 'Failed to retrieve delivery history',
+    );
+  }
+
+  /// GET /rider/order-fulfillment/deliveries/{orderId}
+  /// Retrieves full details of a completed/failed/returned delivery trip.
+  Future<RiderDeliveryDetailResponse> getRiderDeliveryDetail(
+    int orderId,
+  ) async {
+    return _handler.get(
+      endpoint:
+          '${ApiEndpoints.baseUrlRider}${ApiEndpoints.riderDeliveryDetail(orderId)}',
+      fromJson: (json) => RiderDeliveryDetailResponse.fromJson(json),
+      errorMessage: 'Failed to retrieve delivery details',
     );
   }
 
@@ -528,6 +577,166 @@ class ApiService {
       fromJson: (json) => BaseResponseModel.fromJson(json),
       errorMessage: 'Failed to load settlement holds',
     );
+  }
+
+  // ==================== RIDER STATEMENTS ====================
+
+  /// GET /rider/statements
+  Future<RiderStatementsResponse> getRiderStatements({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    return _handler.get(
+      endpoint: '${ApiEndpoints.baseUrlRider}${ApiEndpoints.riderStatements}',
+      queryParameters: {'page': page, 'limit': limit},
+      fromJson: (json) => RiderStatementsResponse.fromJson(json),
+      errorMessage: 'Failed to load earnings statements',
+    );
+  }
+
+  /// POST /rider/statements/generate
+  Future<BaseResponseModel> generateRiderStatement({
+    required String startDate,
+    required String endDate,
+  }) async {
+    return _handler.post(
+      endpoint:
+          '${ApiEndpoints.baseUrlRider}${ApiEndpoints.generateRiderStatement}',
+      data: {'startDate': startDate, 'endDate': endDate},
+      contentType: RequestContentType.json,
+      fromJson: (json) => BaseResponseModel.fromJson(json),
+      errorMessage: 'Failed to generate earnings statement',
+    );
+  }
+
+  /// GET /rider/statements/{id}/download
+  Future<BaseResponseModel> getRiderStatementDownload(int statementId) async {
+    return _handler.get(
+      endpoint:
+          '${ApiEndpoints.baseUrlRider}${ApiEndpoints.riderStatementDownload(statementId)}',
+      fromJson: (json) => BaseResponseModel.fromJson(json),
+      errorMessage: 'Failed to retrieve statement download link',
+    );
+  }
+
+  /// Safely resolves the most appropriate, writable download directory.
+  Future<Directory> _resolveDownloadDirectory() async {
+    if (Platform.isAndroid) {
+      // 1. Try public Download folder if writable
+      try {
+        final publicDownload = Directory('/storage/emulated/0/Download');
+        if (await publicDownload.exists()) {
+          final testFile = File(
+            '${publicDownload.path}/.fluup_test_${DateTime.now().millisecondsSinceEpoch}',
+          );
+          await testFile.writeAsString('test');
+          await testFile.delete();
+          return publicDownload;
+        }
+      } catch (_) {
+        // Scoped storage blocked direct access; fall back to app external download directory
+      }
+
+      // 2. Try app external Download directory
+      try {
+        final extDownloads = await getExternalStorageDirectories(
+          type: StorageDirectory.downloads,
+        );
+        if (extDownloads != null && extDownloads.isNotEmpty) {
+          final dir = extDownloads.first;
+          if (!await dir.exists()) {
+            await dir.create(recursive: true);
+          }
+          return dir;
+        }
+      } catch (_) {}
+
+      // 3. Try app external files directory
+      try {
+        final extDir = await getExternalStorageDirectory();
+        if (extDir != null) {
+          if (!await extDir.exists()) {
+            await extDir.create(recursive: true);
+          }
+          return extDir;
+        }
+      } catch (_) {}
+    } else {
+      try {
+        final dir = await getDownloadsDirectory();
+        if (dir != null) return dir;
+      } catch (_) {}
+    }
+
+    // 4. Fallback to application documents directory
+    return getApplicationDocumentsDirectory();
+  }
+
+  /// Downloads rider earnings statement PDF to device Downloads folder
+  Future<String?> downloadRiderStatement(
+    int statementId, {
+    String? statementNumber,
+    String? customUrl,
+  }) async {
+    try {
+      String pdfUrl = customUrl ?? '';
+      String stmtNum = statementNumber ?? '';
+
+      if (pdfUrl.isEmpty || stmtNum.isEmpty) {
+        final res = await getRiderStatementDownload(statementId);
+        final dynamic raw = res.data;
+        final Map<String, dynamic> data = (raw is Map && raw['response'] is Map)
+            ? Map<String, dynamic>.from(raw['response'] as Map)
+            : (raw is Map && raw['data'] is Map
+                ? Map<String, dynamic>.from(raw['data'] as Map)
+                : (raw is Map
+                    ? Map<String, dynamic>.from(raw)
+                    : <String, dynamic>{}));
+
+        if (pdfUrl.isEmpty) {
+          pdfUrl = data['pdfUrl']?.toString() ??
+              data['downloadUrl']?.toString() ??
+              data['url']?.toString() ??
+              '';
+        }
+        if (stmtNum.isEmpty) {
+          stmtNum = data['statementNumber']?.toString() ?? 'STMT-$statementId';
+        }
+      }
+
+      if (stmtNum.isEmpty) {
+        stmtNum = 'STMT-$statementId';
+      }
+
+      final cleanName = stmtNum.replaceAll(RegExp(r'[^\w\-]'), '_');
+      final fileName = '$cleanName.pdf';
+
+      final downloadDir = await _resolveDownloadDirectory();
+      final savePath = '${downloadDir.path}/$fileName';
+
+      if (pdfUrl.isNotEmpty) {
+        String targetUrl = pdfUrl;
+        if (!targetUrl.startsWith('http://') &&
+            !targetUrl.startsWith('https://')) {
+          targetUrl = targetUrl.startsWith('/')
+              ? 'https://api.fluup.online$targetUrl'
+              : 'https://api.fluup.online/$targetUrl';
+        }
+        await _handler.downloadFile(endpoint: targetUrl, savePath: savePath);
+      } else {
+        final directEndpoint =
+            '${ApiEndpoints.baseUrlRider}${ApiEndpoints.riderStatementDownload(statementId)}';
+        await _handler.downloadFile(
+          endpoint: directEndpoint,
+          savePath: savePath,
+        );
+      }
+
+      return savePath;
+    } catch (e) {
+      debugPrint('Error downloading rider statement: $e');
+      rethrow;
+    }
   }
 
   // ==================== NOTIFICATIONS ====================

@@ -369,7 +369,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           SecondaryButton(
             text: 'Submit Verification',
             horizontalMargin: 0,
-            height: 56,
+            height: AppStyle.buttonHeight,
+            radius: AppStyle.buttonRadius,
             state: _isLoading
                 ? ButtonState.loading
                 : _isFormValid
@@ -416,16 +417,21 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           ),
         ),
         const SizedBox(height: AppStyle.spaceSmall),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          inputFormatters: inputFormatters,
-          textCapitalization: textCapitalization,
-          onChanged: onChanged,
-          style: TextStyle(
-            color: context.isDarkMode ? Colors.white : Colors.black87,
+        SizedBox(
+          height: AppStyle.inputHeight,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            textCapitalization: textCapitalization,
+            onChanged: onChanged,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: context.isDarkMode ? Colors.white : Colors.black87,
+            ),
+            decoration: _inputDecoration(context, hint: hint),
           ),
-          decoration: _inputDecoration(context, hint: hint),
         ),
       ],
     );
@@ -447,21 +453,26 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           ),
         ),
         const SizedBox(height: AppStyle.spaceSmall),
-        DropdownButtonFormField<String>(
-          initialValue: value,
-          items: items
-              .map(
-                (e) => DropdownMenuItem(
-                  value: e['value'],
-                  child: Text(e['label']!),
-                ),
-              )
-              .toList(),
-          onChanged: onChanged,
-          style: TextStyle(
-            color: context.isDarkMode ? Colors.white : Colors.black87,
+        SizedBox(
+          height: AppStyle.inputHeight,
+          child: DropdownButtonFormField<String>(
+            initialValue: value,
+            items: items
+                .map(
+                  (e) => DropdownMenuItem(
+                    value: e['value'],
+                    child: Text(e['label']!),
+                  ),
+                )
+                .toList(),
+            onChanged: onChanged,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: context.isDarkMode ? Colors.white : Colors.black87,
+            ),
+            decoration: _inputDecoration(context, hint: ''),
           ),
-          decoration: _inputDecoration(context, hint: ''),
         ),
       ],
     );
@@ -482,18 +493,23 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           ),
         ),
         const SizedBox(height: AppStyle.spaceSmall),
-        TextField(
-          controller: controller,
-          readOnly: true,
-          onTap: () => _pickDate(controller),
-          style: TextStyle(
-            color: context.isDarkMode ? Colors.white : Colors.black87,
-          ),
-          decoration: _inputDecoration(context, hint: hint).copyWith(
-            suffixIcon: const Icon(
-              Icons.calendar_today_outlined,
-              color: ColorName.primaryBrandRed,
-              size: 20,
+        SizedBox(
+          height: AppStyle.inputHeight,
+          child: TextField(
+            controller: controller,
+            readOnly: true,
+            onTap: () => _pickDate(controller),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: context.isDarkMode ? Colors.white : Colors.black87,
+            ),
+            decoration: _inputDecoration(context, hint: hint).copyWith(
+              suffixIcon: const Icon(
+                Icons.calendar_today_outlined,
+                color: ColorName.primaryBrandRed,
+                size: 20,
+              ),
             ),
           ),
         ),
@@ -519,19 +535,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         const SizedBox(height: AppStyle.spaceSmall),
         InkWell(
           onTap: onTap,
-          borderRadius: AppStyle.borderRadiusMedium,
+          borderRadius: AppStyle.inputBorderRadius,
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppStyle.spaceLarge,
-              vertical: AppStyle.spaceLarge,
-            ),
+            height: AppStyle.inputHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              borderRadius: AppStyle.borderRadiusMedium,
+              borderRadius: AppStyle.inputBorderRadius,
               border: Border.all(
                 color: file != null
                     ? ColorName.primaryBrandRed
                     : context.customColors.border,
-                width: 1.5,
+                width: 1.2,
               ),
             ),
             child: Row(
@@ -569,21 +583,19 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   }) {
     final isDark = context.isDarkMode;
     return InputDecoration(
+      isDense: true,
       hintText: hint,
       hintStyle: AppStyle.bodyMedium.copyWith(color: ColorName.lightGreyBorder),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppStyle.spaceLarge,
-        vertical: AppStyle.spaceLarge,
-      ),
+      contentPadding: AppStyle.inputContentPadding,
       enabledBorder: OutlineInputBorder(
-        borderRadius: AppStyle.borderRadiusMedium,
-        borderSide: BorderSide(color: context.customColors.border, width: 1.5),
+        borderRadius: AppStyle.inputBorderRadius,
+        borderSide: BorderSide(color: context.customColors.border, width: 1.2),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: AppStyle.borderRadiusMedium,
+        borderRadius: AppStyle.inputBorderRadius,
         borderSide: BorderSide(
           color: isDark ? ColorName.secondary : ColorName.primaryBrandRed,
-          width: 2,
+          width: 1.8,
         ),
       ),
     );

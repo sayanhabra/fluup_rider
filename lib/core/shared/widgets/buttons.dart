@@ -106,6 +106,7 @@ class SecondaryButton extends StatelessWidget {
     this.onPressed,
     this.state = ButtonState.enabled,
     this.height = 54,
+    this.radius = 100,
     this.icon,
   });
 
@@ -114,6 +115,7 @@ class SecondaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final ButtonState state;
   final double height;
+  final double radius;
   final IconData? icon;
 
   @override
@@ -127,7 +129,7 @@ class SecondaryButton extends StatelessWidget {
     return AppButton(
       horizontalMargin: horizontalMargin,
       minWidth: double.infinity,
-      radius: 100,
+      radius: radius,
       height: height,
       color: ColorName.primary,
       disabledColor: isDark ? ColorName.inputFillDark : ColorName.disabledGray,

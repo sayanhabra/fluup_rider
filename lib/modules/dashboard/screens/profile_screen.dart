@@ -5,6 +5,7 @@ import 'package:adm_rider/core/config/brand.dart';
 import 'package:adm_rider/modules/auth/models/user_model.dart';
 import 'package:adm_rider/modules/auth/providers/auth_provider.dart';
 import 'package:adm_rider/modules/profile/screens/bank_payout_details_screen.dart';
+import 'package:adm_rider/modules/profile/screens/rider_statements_screen.dart';
 import 'package:adm_rider/modules/profile/screens/settings_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -22,9 +23,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void initState() {
     super.initState();
     if (!kIsWeb && !Platform.environment.containsKey('FLUTTER_TEST')) {
-      Future.microtask(() {
-        ref.read(authNotifierProvider.notifier).refreshProfile();
-      });
+      Future.microtask(
+        () => ref.read(authNotifierProvider.notifier).refreshProfile(),
+      );
     }
   }
 
@@ -267,6 +268,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         color: Color(0xFFF1F5F9),
                       ),
                       _buildMenuItem(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Earning Statement',
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const RiderStatementsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        indent: 56,
+                        color: Color(0xFFF1F5F9),
+                      ),
+                      _buildMenuItem(
                         icon: Icons.description_outlined,
                         title: 'Documents',
                         badge: Container(
@@ -308,22 +325,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         indent: 56,
                         color: Color(0xFFF1F5F9),
                       ),
-                      _buildMenuItem(
-                        icon: Icons.settings_outlined,
-                        title: 'App Settings',
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const SettingsScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                      const Divider(
-                        height: 1,
-                        indent: 56,
-                        color: Color(0xFFF1F5F9),
-                      ),
+
                       _buildMenuItem(
                         icon: Icons.help_outline,
                         title: 'Help & Support',
@@ -342,7 +344,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
 
               // ─── LOGOUT BUTTON ───
               SizedBox(

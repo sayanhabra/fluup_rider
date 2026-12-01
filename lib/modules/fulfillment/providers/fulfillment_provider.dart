@@ -15,6 +15,15 @@ class FulfillmentState {
   final DeliveryOrder? activeOrder;
   final RiderActiveStateResponse? activeStateResponse;
   final List<TripItem> trips;
+  final int tripsPage;
+  final int tripsLimit;
+  final int tripsTotal;
+  final bool hasMoreTrips;
+  final bool isLoadingTrips;
+  final bool isLoadingMoreTrips;
+  final String? selectedTripOrderStatus;
+  final String tripsSearchQuery;
+  final String? tripsError;
   final bool isLoading;
   final String? errorMessage;
 
@@ -23,6 +32,15 @@ class FulfillmentState {
     this.activeOrder,
     this.activeStateResponse,
     this.trips = const [],
+    this.tripsPage = 1,
+    this.tripsLimit = 15,
+    this.tripsTotal = 0,
+    this.hasMoreTrips = false,
+    this.isLoadingTrips = false,
+    this.isLoadingMoreTrips = false,
+    this.selectedTripOrderStatus,
+    this.tripsSearchQuery = '',
+    this.tripsError,
     this.isLoading = false,
     this.errorMessage,
   });
@@ -34,6 +52,17 @@ class FulfillmentState {
     RiderActiveStateResponse? activeStateResponse,
     bool clearActiveState = false,
     List<TripItem>? trips,
+    int? tripsPage,
+    int? tripsLimit,
+    int? tripsTotal,
+    bool? hasMoreTrips,
+    bool? isLoadingTrips,
+    bool? isLoadingMoreTrips,
+    String? selectedTripOrderStatus,
+    bool clearSelectedTripOrderStatus = false,
+    String? tripsSearchQuery,
+    String? tripsError,
+    bool clearTripsError = false,
     bool? isLoading,
     String? errorMessage,
   }) {
@@ -44,6 +73,17 @@ class FulfillmentState {
           ? null
           : (activeStateResponse ?? this.activeStateResponse),
       trips: trips ?? this.trips,
+      tripsPage: tripsPage ?? this.tripsPage,
+      tripsLimit: tripsLimit ?? this.tripsLimit,
+      tripsTotal: tripsTotal ?? this.tripsTotal,
+      hasMoreTrips: hasMoreTrips ?? this.hasMoreTrips,
+      isLoadingTrips: isLoadingTrips ?? this.isLoadingTrips,
+      isLoadingMoreTrips: isLoadingMoreTrips ?? this.isLoadingMoreTrips,
+      selectedTripOrderStatus: clearSelectedTripOrderStatus
+          ? null
+          : (selectedTripOrderStatus ?? this.selectedTripOrderStatus),
+      tripsSearchQuery: tripsSearchQuery ?? this.tripsSearchQuery,
+      tripsError: clearTripsError ? null : (tripsError ?? this.tripsError),
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
     );
@@ -172,87 +212,97 @@ class FulfillmentNotifier extends Notifier<FulfillmentState> {
     return null;
   }
 
-  Future<void> loadTrips() async {
+  Future<void> loadTrips({
+    String? orderStatus,
+    bool updateFilter = false,
+    String? search,
+  }) async {
+    final effectiveStatus =
+        updateFilter ? orderStatus : state.selectedTripOrderStatus;
+    final effectiveSearch = search ?? state.tripsSearchQuery;
+
+    state = state.copyWith(
+      isLoadingTrips: true,
+      clearTripsError: true,
+      selectedTripOrderStatus: effectiveStatus,
+      clearSelectedTripOrderStatus: updateFilter && orderStatus == null,
+      tripsSearchQuery: effectiveSearch,
+      tripsPage: 1,
+    );
+
     try {
-      final res = await _apiService.getRiderTransactions(limit: 50);
-      final data = res.data;
-      List<dynamic> txList = [];
-      if (data is Map) {
-        final list = data['data'] ?? data['items'] ?? data['transactions'];
-        if (list is List) txList = list;
-      } else if (data is List) {
-        txList = data;
-      }
+      final res = await _apiService.getRiderDeliveries(
+        page: 1,
+        limit: state.tripsLimit,
+        orderStatus: effectiveStatus,
+        search: effectiveSearch,
+      );
 
-      final items = <TripItem>[];
-      for (final raw in txList) {
-        if (raw is! Map) continue;
-        final tx = raw as Map<String, dynamic>;
-        final amountPaisa = (tx['amount'] as num?)?.toInt() ?? 0;
-        final amountRupees = (amountPaisa / 100).round();
-        final refId = tx['referenceId']?.toString();
-        final meta = tx['metadata'] is Map ? (tx['metadata'] as Map<String, dynamic>) : null;
-        final orderId = meta?['orderId'] as int? ?? int.tryParse(refId ?? '') ?? (tx['id'] as int? ?? 0);
-        final orderNumber = meta?['orderNumber']?.toString() ?? (refId != null ? '#ORD$refId' : '#ORD$orderId');
+      final items = res.data.map((d) => d.toTripItem()).toList();
+      final pagination = res.pagination;
 
-        final createdAtStr = tx['createdAt']?.toString();
-        final createdAt = createdAtStr != null ? DateTime.tryParse(createdAtStr)?.toLocal() : null;
-        final dateText = createdAt != null ? _formatDate(createdAt) : 'Recent';
-
-        final txType = tx['transactionType']?.toString() ?? '';
-        final isCancelled = txType.contains('CANCEL') || txType.contains('REFUND') || txType.contains('REVERSAL');
-        final status = isCancelled ? 'Cancelled' : 'Completed';
-
-        final tipPaisa = (meta?['tip'] as num?)?.toInt() ?? (meta?['incentive'] as num?)?.toInt() ?? 0;
-        final deliveryFeePaisa = (meta?['deliveryFee'] as num?)?.toInt() ?? (amountPaisa - tipPaisa);
-        final tripEarnings = (deliveryFeePaisa / 100).round();
-        final incentive = (tipPaisa / 100).round();
-
-        final timeStr = createdAt != null ? DateFormat('hh:mm a').format(createdAt) : '--:--';
-        final milestones = isCancelled
-            ? [
-                TripMilestone(title: 'Order Accepted', time: timeStr),
-                TripMilestone(title: 'Order Cancelled', time: timeStr),
-              ]
-            : [
-                TripMilestone(title: 'Order Accepted', time: timeStr),
-                TripMilestone(title: 'Arrived at Store', time: timeStr),
-                TripMilestone(title: 'Pickup Confirmed', time: timeStr),
-                TripMilestone(title: 'Arrived at Customer', time: timeStr),
-                TripMilestone(title: 'Delivery Completed', time: timeStr),
-              ];
-
-        items.add(TripItem(
-          orderId: orderId,
-          orderNumber: orderNumber,
-          dateText: dateText,
-          status: status,
-          earningsText: isCancelled ? '-' : '₹$amountRupees',
-          tripEarnings: isCancelled ? 0 : tripEarnings,
-          incentive: isCancelled ? 0 : incentive,
-          milestones: milestones,
-        ));
-      }
-
-      state = state.copyWith(trips: items);
+      state = state.copyWith(
+        trips: items,
+        tripsPage: pagination.page,
+        tripsLimit: pagination.limit,
+        tripsTotal: pagination.total,
+        hasMoreTrips: items.length < pagination.total,
+        isLoadingTrips: false,
+      );
     } catch (e) {
       debugPrint('⚠️ Error loading trips from API: $e');
+      state = state.copyWith(
+        isLoadingTrips: false,
+        tripsError: e.toString().replaceFirst('Exception: ', ''),
+      );
     }
   }
 
-  String _formatDate(DateTime dt) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dtDay = DateTime(dt.year, dt.month, dt.day);
-
-    final timeStr = DateFormat('hh:mm a').format(dt);
-    if (dtDay == today) {
-      return 'Today, $timeStr';
-    } else if (dtDay == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday, $timeStr';
-    } else {
-      return DateFormat('MMM d, hh:mm a').format(dt);
+  Future<void> loadMoreTrips() async {
+    if (state.isLoadingTrips ||
+        state.isLoadingMoreTrips ||
+        !state.hasMoreTrips) {
+      return;
     }
+
+    state = state.copyWith(isLoadingMoreTrips: true, clearTripsError: true);
+
+    try {
+      final nextPage = state.tripsPage + 1;
+      final res = await _apiService.getRiderDeliveries(
+        page: nextPage,
+        limit: state.tripsLimit,
+        orderStatus: state.selectedTripOrderStatus,
+        search: state.tripsSearchQuery,
+      );
+
+      final existingIds = state.trips.map((e) => e.orderId).toSet();
+      final newItems = res.data
+          .map((d) => d.toTripItem())
+          .where((t) => !existingIds.contains(t.orderId))
+          .toList();
+      final merged = [...state.trips, ...newItems];
+      final pagination = res.pagination;
+
+      state = state.copyWith(
+        trips: merged,
+        tripsPage: pagination.page,
+        tripsTotal: pagination.total,
+        hasMoreTrips: merged.length < pagination.total && res.data.isNotEmpty,
+        isLoadingMoreTrips: false,
+      );
+    } catch (e) {
+      debugPrint('⚠️ Error loading more trips from API: $e');
+      state = state.copyWith(
+        isLoadingMoreTrips: false,
+        tripsError: e.toString().replaceFirst('Exception: ', ''),
+      );
+    }
+  }
+
+  Future<RiderDeliveryDetailModel?> fetchDeliveryDetail(int orderId) async {
+    final res = await _apiService.getRiderDeliveryDetail(orderId);
+    return res.response;
   }
 
   void triggerSampleOffer() {

@@ -1,7 +1,6 @@
 import 'package:adm_rider/core/config/app_router.dart';
 import 'package:adm_rider/core/config/brand.dart';
 import 'package:adm_rider/core/navigation/navigation_config.dart';
-import 'package:adm_rider/core/shared/widgets/toast.dart';
 import 'package:adm_rider/modules/auth/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,19 +55,13 @@ class BottomNavBar extends ConsumerWidget {
                   isTabEnabled ? activeColor : const Color(0xFFCBD5E1);
 
               return InkWell(
-                onTap: () {
-                  if (!isTabEnabled) {
-                    AppToast.info(
-                      title: 'Account Under Review',
-                      message:
-                          'Verification is in progress. Other tabs will unlock once approved.',
-                    );
-                    return;
-                  }
-                  if (!isSelected) {
-                    context.go(item.route);
-                  }
-                },
+                onTap: isTabEnabled
+                    ? () {
+                        if (!isSelected) {
+                          context.go(item.route);
+                        }
+                      }
+                    : null,
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding:
